@@ -88,5 +88,4 @@ Payload v3 Native features first-class support for Next.js App Router, meaning i
 4. **Deploy**. Vercel will automatically detect Next.js and build the project using `next build`.
 5. Run migrations/seeding against your production database using an external terminal.
 
----
-*Built with ❤️ using Payload CMS & TypeScript.*
+
