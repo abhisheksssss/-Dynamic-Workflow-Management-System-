@@ -7,6 +7,13 @@ import sharp from 'sharp'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { BlogPosts } from './collections/BlogPosts'
+import { Contracts } from './collections/Contracts'
+import { Workflows } from './collections/Workflows'
+import { WorkflowInstances } from './collections/WorkflowInstances'
+import { WorkflowLogs } from './collections/WorkflowLogs'
+
+import { workflowEnginePlugin } from './plugins/workflowEngine'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -17,8 +24,19 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    meta: {
+      titleSuffix: '– Workflow Engine',
+    },
   },
-  collections: [Users, Media],
+  collections: [
+    Users, 
+    Media, 
+    BlogPosts, 
+    Contracts, 
+    Workflows, 
+    WorkflowInstances, 
+    WorkflowLogs
+  ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
@@ -30,5 +48,9 @@ export default buildConfig({
     },
   }),
   sharp,
-  plugins: [],
+  plugins: [
+    workflowEnginePlugin({
+      collections: ['blog-posts', 'contracts'],
+    })
+  ],
 })

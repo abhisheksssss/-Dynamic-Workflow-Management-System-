@@ -1,0 +1,116 @@
+.workflow-panel-container {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background-color: var(--theme-elevation-50);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--border-radius-m);
+
+  h3 {
+    margin-top: 0;
+    margin-bottom: 1rem;
+    font-size: 1.25rem;
+  }
+}
+
+.workflow-status-badge {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+
+  &.status-in-progress {
+    background-color: var(--theme-success-100);
+    color: var(--theme-success-700);
+  }
+  &.status-approved {
+    background-color: var(--theme-success-500);
+    color: white;
+  }
+  &.status-rejected {
+    background-color: var(--theme-error-500);
+    color: white;
+  }
+}
+
+.workflow-step-info {
+  margin-bottom: 1.5rem;
+  p {
+    margin: 0.25rem 0;
+  }
+}
+
+.workflow-logs-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--theme-elevation-150);
+  }
+
+  th {
+    font-weight: 600;
+    background-color: var(--theme-elevation-100);
+  }
+}
+
+.workflow-actions-container {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--theme-elevation-150);
+
+  textarea {
+    width: 100%;
+    min-height: 80px;
+    padding: 0.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--theme-elevation-200);
+    border-radius: var(--border-radius-s);
+    background: var(--theme-elevation-0);
+    color: var(--theme-text);
+  }
+}
+
+.workflow-buttons {
+  display: flex;
+  gap: 1rem;
+
+  .btn {
+    padding: 0.5rem 1rem;
+    border-radius: var(--border-radius-s);
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .btn-approve {
+    background-color: var(--theme-success-500);
+    color: white;
+  }
+
+  .btn-reject {
+    background-color: var(--theme-error-500);
+    color: white;
+  }
+
+  .btn-comment {
+    background-color: var(--theme-elevation-200);
+    color: var(--theme-text);
+  }
+}
+
+.workflow-error {
+  color: var(--theme-error-500);
+  margin-bottom: 1rem;
+}

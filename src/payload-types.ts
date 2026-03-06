@@ -69,6 +69,11 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    'blog-posts': BlogPost;
+    contracts: Contract;
+    workflows: Workflow;
+    'workflow-instances': WorkflowInstance;
+    'workflow-logs': WorkflowLog;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -78,18 +83,26 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'blog-posts': BlogPostsSelect<false> | BlogPostsSelect<true>;
+    contracts: ContractsSelect<false> | ContractsSelect<true>;
+    workflows: WorkflowsSelect<false> | WorkflowsSelect<true>;
+    'workflow-instances': WorkflowInstancesSelect<false> | WorkflowInstancesSelect<true>;
+    'workflow-logs': WorkflowLogsSelect<false> | WorkflowLogsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
   db: {
-    defaultIDType: string;
+    defaultIDType: number;
   };
   fallbackLocale: null;
   globals: {};
   globalsSelect: {};
   locale: null;
+  widgets: {
+    collections: CollectionsWidget;
+  };
   user: User;
   jobs: {
     tasks: unknown;
@@ -119,7 +132,9 @@ export interface UserAuthOperations {
  * via the `definition` "users".
  */
 export interface User {
-  id: string;
+  id: number;
+  name?: string | null;
+  roles: ('admin' | 'editor' | 'reviewer' | 'user')[];
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -144,7 +159,7 @@ export interface User {
  * via the `definition` "media".
  */
 export interface Media {
-  id: string;
+  id: number;
   alt: string;
   updatedAt: string;
   createdAt: string;
@@ -160,10 +175,189 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blog-posts".
+ */
+export interface BlogPost {
+  id: number;
+  title: string;
+  /**
+   * URL-friendly identifier (auto-generated if left blank)
+   */
+  slug?: string | null;
+  /**
+   * A brief summary shown in listings
+   */
+  excerpt?: string | null;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  author: number | User;
+  tags?: string[] | null;
+  featuredImage?: (number | null) | Media;
+  status: 'draft' | 'under-review' | 'approved' | 'published' | 'rejected';
+  publishedAt?: string | null;
+  /**
+   * Approximate word count
+   */
+  wordCount?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contracts".
+ */
+export interface Contract {
+  id: number;
+  title: string;
+  /**
+   * Unique reference number (e.g. CTR-2025-001)
+   */
+  contractNumber?: string | null;
+  counterparty: string;
+  description?: string | null;
+  content?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Total monetary value of this contract
+   */
+  amount?: number | null;
+  currency?: ('USD' | 'EUR' | 'GBP' | 'INR') | null;
+  contractType: 'service-agreement' | 'nda' | 'employment' | 'vendor' | 'partnership' | 'software-license';
+  status: 'draft' | 'pending-review' | 'under-legal' | 'approved' | 'signed' | 'rejected' | 'expired';
+  submittedBy?: (number | null) | User;
+  assignedReviewer?: (number | null) | User;
+  startDate?: string | null;
+  expiresAt?: string | null;
+  tags?: string[] | null;
+  attachments?:
+    | {
+        file: number | Media;
+        description?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "workflows".
+ */
+export interface Workflow {
+  id: number;
+  name: string;
+  /**
+   * Collections that this workflow will automatically trigger for.
+   */
+  attachedCollections: ('blog-posts' | 'contracts')[];
+  /**
+   * Define the steps for this workflow. Steps execute in order unless branching is used.
+   */
+  steps: {
+    name: string;
+    type: 'approval' | 'review' | 'sign-off' | 'comment-only';
+    /**
+     * Assign to any user with this role.
+     */
+    assignedRole?: ('admin' | 'editor' | 'reviewer' | 'user') | null;
+    /**
+     * Or assign to a specific user (overrides role).
+     */
+    assignedUser?: (number | null) | User;
+    /**
+     * Optional JS condition. e.g. "data.amount > 10000". If false, this step is skipped.
+     */
+    condition?: string | null;
+    /**
+     * Branching (Bonus): Step index (0-based) to jump to on Approve. Leave blank for next step.
+     */
+    onApproveGoTo?: number | null;
+    /**
+     * Branching (Bonus): Step index (0-based) to jump to on Reject. Leave blank to halt workflow.
+     */
+    onRejectGoTo?: number | null;
+    /**
+     * Bonus: SLA in hours. If exceeded, step is considered escalated.
+     */
+    slaHours?: number | null;
+    id?: string | null;
+  }[];
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "workflow-instances".
+ */
+export interface WorkflowInstance {
+  id: number;
+  workflow: number | Workflow;
+  collectionName: string;
+  documentId: string;
+  status: 'pending' | 'in-progress' | 'approved' | 'rejected';
+  /**
+   * 0-based index of the currently active step in the workflow array.
+   */
+  currentStepOrder?: number | null;
+  stepStartedAt?: string | null;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "workflow-logs".
+ */
+export interface WorkflowLog {
+  id: number;
+  workflowInstance: number | WorkflowInstance;
+  workflow: number | Workflow;
+  collectionName: string;
+  documentId: string;
+  stepOrder: number;
+  stepName: string;
+  action: 'triggered' | 'approved' | 'rejected' | 'commented' | 'escalated' | 'skipped';
+  /**
+   * User who performed the action.
+   */
+  user?: (number | null) | User;
+  comment?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: string;
+  id: number;
   key: string;
   data:
     | {
@@ -180,20 +374,40 @@ export interface PayloadKv {
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: string;
+  id: number;
   document?:
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null)
     | ({
         relationTo: 'media';
-        value: string | Media;
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'blog-posts';
+        value: number | BlogPost;
+      } | null)
+    | ({
+        relationTo: 'contracts';
+        value: number | Contract;
+      } | null)
+    | ({
+        relationTo: 'workflows';
+        value: number | Workflow;
+      } | null)
+    | ({
+        relationTo: 'workflow-instances';
+        value: number | WorkflowInstance;
+      } | null)
+    | ({
+        relationTo: 'workflow-logs';
+        value: number | WorkflowLog;
       } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
-    value: string | User;
+    value: number | User;
   };
   updatedAt: string;
   createdAt: string;
@@ -203,10 +417,10 @@ export interface PayloadLockedDocument {
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: string;
+  id: number;
   user: {
     relationTo: 'users';
-    value: string | User;
+    value: number | User;
   };
   key?: string | null;
   value?:
@@ -226,7 +440,7 @@ export interface PayloadPreference {
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: string;
+  id: number;
   name?: string | null;
   batch?: number | null;
   updatedAt: string;
@@ -237,6 +451,8 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  roles?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -271,6 +487,109 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blog-posts_select".
+ */
+export interface BlogPostsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  excerpt?: T;
+  body?: T;
+  author?: T;
+  tags?: T;
+  featuredImage?: T;
+  status?: T;
+  publishedAt?: T;
+  wordCount?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contracts_select".
+ */
+export interface ContractsSelect<T extends boolean = true> {
+  title?: T;
+  contractNumber?: T;
+  counterparty?: T;
+  description?: T;
+  content?: T;
+  amount?: T;
+  currency?: T;
+  contractType?: T;
+  status?: T;
+  submittedBy?: T;
+  assignedReviewer?: T;
+  startDate?: T;
+  expiresAt?: T;
+  tags?: T;
+  attachments?:
+    | T
+    | {
+        file?: T;
+        description?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "workflows_select".
+ */
+export interface WorkflowsSelect<T extends boolean = true> {
+  name?: T;
+  attachedCollections?: T;
+  steps?:
+    | T
+    | {
+        name?: T;
+        type?: T;
+        assignedRole?: T;
+        assignedUser?: T;
+        condition?: T;
+        onApproveGoTo?: T;
+        onRejectGoTo?: T;
+        slaHours?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "workflow-instances_select".
+ */
+export interface WorkflowInstancesSelect<T extends boolean = true> {
+  workflow?: T;
+  collectionName?: T;
+  documentId?: T;
+  status?: T;
+  currentStepOrder?: T;
+  stepStartedAt?: T;
+  startedAt?: T;
+  completedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "workflow-logs_select".
+ */
+export interface WorkflowLogsSelect<T extends boolean = true> {
+  workflowInstance?: T;
+  workflow?: T;
+  collectionName?: T;
+  documentId?: T;
+  stepOrder?: T;
+  stepName?: T;
+  action?: T;
+  user?: T;
+  comment?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -311,6 +630,16 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "collections_widget".
+ */
+export interface CollectionsWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
