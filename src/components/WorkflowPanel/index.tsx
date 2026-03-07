@@ -23,7 +23,7 @@ export async function WorkflowPanel({
       ],
     },
     limit: 1,
-    depth: 1,
+    depth: 2,
   })
 
   const instance = instanceResult.docs[0] as any
@@ -76,9 +76,11 @@ export async function WorkflowPanel({
             instanceId={instance.id}
             allowedRole={currentStep.assignedRole}
             allowedUserId={
-              typeof currentStep.assignedUser === 'object'
-                ? currentStep.assignedUser.id
-                : currentStep.assignedUser
+              currentStep.assignedUser
+                ? typeof currentStep.assignedUser === 'object'
+                  ? currentStep.assignedUser.id
+                  : currentStep.assignedUser
+                : null
             }
           />
         </div>

@@ -30,7 +30,9 @@ export async function runWorkflowEngine({
   const workflowsResult = await payload.find({
     collection: 'workflows',
     where: {
-      attachedCollections: { contains: collectionSlug },
+      attachedCollections: {
+        in: [collectionSlug],
+      },
     },
     limit: 10,
     req,
@@ -183,7 +185,7 @@ export async function processNextStep(
     const usersWithRole = await payload.find({
       collection: 'users',
       where: {
-        roles: { contains: currentStep.assignedRole },
+        roles: { in: [currentStep.assignedRole] },
       },
       limit: 10,
     })

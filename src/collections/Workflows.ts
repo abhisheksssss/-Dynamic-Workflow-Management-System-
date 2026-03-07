@@ -13,6 +13,32 @@ export const Workflows: CollectionConfig = {
     update: ({ req: { user } }) => Boolean(user?.roles?.includes('admin')),
     delete: ({ req: { user } }) => Boolean(user?.roles?.includes('admin')),
   },
+  hooks: {
+    beforeDelete: [
+      async ({ req, id }) => {
+        try {
+          // 1. Cascade delete logs FIRST (logs depend on instances and workflows)
+          await req.payload.delete({
+            collection: 'workflow-logs',
+            where: { workflow: { equals: id } },
+            req,
+            overrideAccess: true,
+          })
+          
+          // 2. Cascade delete instances NEXT (instances depend on workflows)
+          await req.payload.delete({
+            collection: 'workflow-instances',
+            where: { workflow: { equals: id } },
+            req,
+            overrideAccess: true,
+          })
+        } catch (error) {
+          req.payload.logger.error(`Failed to cascade delete instances/logs for workflow ${id}: ${error}`)
+          throw error // important: prevent Payload from continuing the deleted transaction
+        }
+      },
+    ],
+  },
   fields: [
     {
       name: 'name',
